@@ -1,0 +1,39 @@
+FROM nvidia/cuda:12.2.0-devel-ubuntu22.04
+
+# Set environment variables
+ENV DEBIAN_FRONTEND=noninteractive
+
+WORKDIR /usr/liveness-backend
+
+# Install system dependencies
+RUN apt-get update && \
+    apt-get install -y \
+        git \
+        python3.11 \
+        python3-pip \
+        python3-dev \
+        python3-opencv \
+        libglib2.0-0
+
+EXPOSE 8000
+
+RUN apt-get update -y \
+  && apt install libgl1-mesa-glx -y \
+  && apt-get install 'ffmpeg' 'libsm6' 'libxext6'  -y 
+
+
+RUN pip install pipenv
+COPY ./src/Pipfile* .
+RUN mkdir .venv
+RUN pipenv install 
+# RUN pipenv install --extra-index-url https://download.pytorch.org/whl/cu121/ "torch==2.1.0+cu121"
+# RUN pipenv install --extra-index-url https://download.pytorch.org/whl/cu121/ "torchvision==0.16.0+cu121"
+RUN pipenv run pip install pyparsing
+RUN pipenv run pip install torch==2.1.0 --index-url https://download.pytorch.org/whl/cu121
+
+# COPY ./src .
+ENV TZ=Asia/Bangkok
+
+CMD pipenv run uvicorn app:app --reload --host 0.0.0.0 
+# CMD tail -f /dev/null 
+  

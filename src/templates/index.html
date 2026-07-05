@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Webcam Streaming & Analysis</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --primary-dark: #2980b9;
+            --secondary: #2ecc71;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --success: #27ae60;
+            --info: #3498db;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--dark);
+            color: var(--light);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 20px;
+        }
+        
+        h1 {
+            color: var(--primary);
+            font-size: 2rem;
+            margin: 10px 0;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .panel {
+            background-color: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .panel:hover {
+            transform: translateY(-5px);
+        }
+        
+        .panel-header {
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .video-container {
+            position: relative;
+        }
+        
+        #videoElement, #c1 {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            background-color: #000;
+        }
+        
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        .metric-card {
+            background-color: rgba(0,0,0,0.2);
+            border-radius: 6px;
+            padding: 10px;
+        }
+        
+        .metric-title {
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.7);
+            margin-bottom: 5px;
+        }
+        
+        .metric-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--light);
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            height: 10px;
+            width: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-active {
+            background-color: var(--secondary);
+            box-shadow: 0 0 10px var(--secondary);
+            animation: pulse 1.5s infinite;
+        }
+        
+        .status-inactive {
+            background-color: var(--danger);
+        }
+        
+        .status-waiting {
+            background-color: var(--warning);
+        }
+        
+        .prediction-container {
+            border-left: 4px solid var(--primary);
+            padding-left: 15px;
+            margin-top: 20px;
+        }
+        
+        .prediction-value {
+            font-size: 2rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 8px;
+            text-shadow: 0 0 10px currentColor;
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            letter-spacing: 1px;
+            animation: glow 2s infinite alternate;
+        }
+        
+        .prediction-true {
+            background-color: rgba(46, 204, 113, 0.3);
+            color: #2ecc71;
+            border: 2px solid #2ecc71;
+        }
+        
+        .prediction-false {
+            background-color: rgba(231, 76, 60, 0.3);
+            color: #e74c3c;
+            border: 2px solid #e74c3c;
+        }
+        
+        .prediction-waiting {
+            background-color: rgba(243, 156, 18, 0.3);
+            color: #f39c12;
+            border: 2px solid #f39c12;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        @keyframes glow {
+            from {
+                box-shadow: 0 0 5px rgba(255,255,255,0.2), 0 0 10px currentColor;
+            }
+            to {
+                box-shadow: 0 0 10px rgba(255,255,255,0.4), 0 0 20px currentColor;
+            }
+        }
+        
+        /* Bounce animation for prediction changes */
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-20px);}
+            60% {transform: translateY(-10px);}
+        }
+        
+        .bounce {
+            animation: bounce 1s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Live Webcam Analysis Dashboard</h1>
+            <p id="demotext"></p>
+        </header>
+        
+        <div class="dashboard">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>Live Feed</h2>
+                    <div>
+                        <span id="fps-label" class="metric-title">FPS:</span>
+                        <span id="fps" class="metric-value">0</span>
+                    </div>
+                </div>
+                <div class="video-container">
+                    <video playsinline id="videoElement"></video>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>Analysis Output</h2>
+                    <div>
+                        <span id="status-label" class="metric-title">Status:</span>
+                        <span class="status-indicator status-active"></span>
+                        <span id="sending_status">Idle</span>
+                        (<span id="sending_status_countdown">0</span>)
+                    </div>
+                </div>
+                <canvas id="c1" width="400" height="300"></canvas>
+                
+                <div class="prediction-container">
+                    <h3>Prediction Results</h3>
+                    <div id="pred" class="prediction-value prediction-waiting">Waiting for data...</div>
+                    
+                    <div class="metrics">
+                        <div class="metric-card">
+                            <div class="metric-title">Inference Time</div>
+                            <div class="metric-value"><span id="infer_for">0</span> sec</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">Inference Interval</div>
+                            <div class="metric-value"><span id="infer_every">0</span> sec</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">Real Ratio</div>
+                            <div class="metric-value"><span id="real_ratio">0</span></div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">Found Ratio</div>
+                            <div class="metric-value"><span id="found_ratio">0</span></div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">Total Runtime</div>
+                            <div class="metric-value"><span id="total_time">0</span> sec</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/static/script.js"></script>
+    <script>
+        // Add this script to dynamically update the prediction display
+        document.addEventListener('DOMContentLoaded', function() {
+            const predElement = document.getElementById('pred');
+            
+            // Create a MutationObserver to watch for changes to the prediction text
+            const observer = new MutationObserver(function(mutations) {
+                mutations.forEach(function(mutation) {
+                    if (mutation.type === 'childList') {
+                        const newText = predElement.textContent.trim().toLowerCase();
+                        
+                        // Remove existing classes
+                        predElement.classList.remove('prediction-true', 'prediction-false', 'prediction-waiting');
+                        
+                        // Add appropriate class based on content
+                        if (newText === 'true') {
+                            predElement.classList.add('prediction-true');
+                            predElement.classList.add('bounce');
+                            setTimeout(() => predElement.classList.remove('bounce'), 1000);
+                        } else if (newText === 'false') {
+                            predElement.classList.add('prediction-false');
+                            predElement.classList.add('bounce');
+                            setTimeout(() => predElement.classList.remove('bounce'), 1000);
+                        } else {
+                            predElement.classList.add('prediction-waiting');
+                        }
+                    }
+                });
+            });
+            
+            // Start observing the prediction element
+            observer.observe(predElement, { childList: true });
+        });
+    </script>
+</body>
+</html>

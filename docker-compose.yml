@@ -1,0 +1,34 @@
+services:
+
+  liveness-backend:
+    # command: sleep infinity
+    build:
+      context: .
+      dockerfile: Dockerfile.GPU
+    ports:
+      - 8000:8000
+
+    volumes:
+      - ./src:/usr/liveness-backend
+      - /usr/liveness-backend/.venv
+        # - ./.vscode-server/liveness-backend:/root/.vscode-server
+    deploy:
+      # resources:
+      #   reservations:
+      #     devices:
+      #     - driver: nvidia
+      #       # that's the closest analogue to --gpus; provide
+      #       # an integer amount of devices or 'all'
+      #       count: 1
+      #       # Devices are reserved using a list of capabilities, making
+      #       # capabilities the only required field. A device MUST 
+      #       # satisfy all the requested capabilities for a successful 
+      #       # reservation.
+      #       capabilities: [gpu]
+    networks:
+      - api-library-network
+
+
+networks:
+  api-library-network:
+    external: true
